@@ -303,7 +303,14 @@ async function cargarAdmin() {
   const snap = await getDocs(query(collection(db, "users"), orderBy("createdAt", "desc"), limit(100)));
   const perfiles = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
   const pendientes = perfiles.filter(p => p.status === "pending");
+  const ligaUsuarios = location.origin + location.pathname;
   caja.innerHTML = `
+    <div class="compartir"><h3>Comparte esta página</h3>
+      <p>Liga para usuarios (solo tú ves esto en Admin):</p>
+      <p style="word-break:break-all">${ligaUsuarios}</p>
+      <button class="secundario" onclick="navigator.clipboard&&navigator.clipboard.writeText('${ligaUsuarios}');this.textContent='✓ Liga copiada'">Copiar liga</button>
+      <button class="secundario" onclick="if(navigator.share){navigator.share({title:'Encuentros discretos MID',text:'🔞 Encuentros discretos MID — solo Mérida, mayores de 18 años. Regístrate aquí:',url:'${ligaUsuarios}'})}else{navigator.clipboard&&navigator.clipboard.writeText('${ligaUsuarios}');this.textContent='✓ Liga copiada'}">Compartir</button>
+    </div>
     <h3>Registros pendientes de aprobación (${pendientes.length})</h3>
     ${pendientes.map(p => `<div class="tarjeta"><strong>${p.username}</strong> · ${p.identity} · ${p.age} años · ${p.colonia || ""}
       <br>Busco: ${(p.seeking || []).join(", ")} · Gustos: ${p.gustos || ""}
