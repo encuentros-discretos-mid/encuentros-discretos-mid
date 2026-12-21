@@ -198,11 +198,34 @@ async function cargarPerfiles() {
   $("listaPerfiles").innerHTML = perfiles.map(p => {
     const edades = p.age2 ? `${p.age} y ${p.age2}` : `${p.age}`;
     const fotos = [p.foto1, p.foto2].filter(Boolean).map(f=>`<img src="${f}" style="width:110px;height:110px;object-fit:cover;border-radius:10px;margin:4px">`).join("");
-    return `<div class="tarjeta">${fotos}<br><strong>${p.username || "Usuario"}</strong> · ${p.identity || ""}<br>
+    return `<div class="tarjeta" onclick="verPerfil('${p.uid}')" style="cursor:pointer">${fotos}<br><strong>${p.username || "Usuario"}</strong> · ${p.identity || ""}<br>
       Edad: ${edades} años · Colonia: ${p.colonia || ""}<br>
-      Busco: ${(p.seeking || []).join(", ")}<br>Gustos: ${p.gustos || ""}</div>`;
-  }).join("") || "<p class='muted'>Todavía no hay perfiles aprobados.</p>";
+      Busco: ${(p.seeking || []).join(", ")}<br>Gustos: ${p.gustos || ""}<br><span class="muted">Toca para ver su perfil y mandarle mensaje</span></div>`;
+  }).join("") || "<p class='muted'>Todavía no hay perfiles con pago.</p>";
+  window._perfiles = perfiles;
 }
+window.verPerfil = (uid) => {
+  const p = (window._perfiles || []).find(x => x.uid === uid);
+  if (!p) return;
+  const edades = p.age2 ? `${p.age} y ${p.age2}` : `${p.age}`;
+  const fotos = [p.foto1, p.foto2].filter(Boolean).map(f=>`<img src="${f}" style="width:150px;height:150px;object-fit:cover;border-radius:10px;margin:4px">`).join("");
+  $("detallePerfil").innerHTML = `<div class="caja"><h3>${p.username}</h3>${fotos}
+    <p>${p.identity || ""} · Edad: ${edades} años · Colonia: ${p.colonia || ""}<br>
+    Busco: ${(p.seeking || []).join(", ")}<br>Gustos: ${p.gustos || ""}</p>
+    <label>Mensajes</label><textarea id="msgPerfilTexto" placeholder="Escribe tu mensaje privado"></textarea>
+    <button class="principal" onclick="enviarPrivadoAPerfil('${p.uid}','${p.username}')">Enviar mensaje</button></div>`;
+  $("detallePerfil").scrollIntoView();
+};
+window.enviarPrivadoAPerfil = async (paraUid, paraNombre) => {
+  const texto = $("msgPerfilTexto").value.trim();
+  if (!texto) { alert("Escribe el mensaje."); return; }
+  await addDoc(collection(db, "privateMessages"), {
+    participantes: [usuario.uid, paraUid], deUid: usuario.uid, paraUid,
+    deNombre: perfil.username, paraNombre, texto, creado: serverTimestamp()
+  });
+  $("msgPerfilTexto").value = "";
+  alert("Mensaje enviado.");
+};
 
 // --- Mensajes privados (solo aprobados con pago) ---
 async function cargarMensajes() {
