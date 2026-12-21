@@ -33,6 +33,7 @@
 </header>
 <nav id="menu">
   <button data-tab="inicio" class="activo">Inicio</button>
+  <button data-tab="perfiles">Perfiles</button>
   <button data-tab="publicaciones">Publicaciones</button>
   <button data-tab="sala">Sala</button>
   <button data-tab="perfil">Mi perfil</button>
@@ -107,6 +108,11 @@
       <textarea id="msgAdmin" placeholder="Escribe tu mensaje al administrador"></textarea>
       <button class="accion" onclick="enviarMensajeAdmin()">Enviar mensaje</button>
     </div>
+  </section>
+
+  <section id="tab-perfiles" class="tab oculto">
+    <div class="caja"><h2>Perfiles</h2><p class="muted">Usuarios aprobados. Toca un perfil para verlo completo.</p></div>
+    <div id="listaPerfiles"></div>
   </section>
 
   <section id="tab-publicaciones" class="tab oculto">

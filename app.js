@@ -46,6 +46,7 @@ document.querySelectorAll("#menu button").forEach(b => b.onclick = () => {
   b.classList.add("activo");
   document.querySelectorAll(".tab").forEach(t => t.classList.add("oculto"));
   $("tab-" + b.dataset.tab).classList.remove("oculto");
+  if (b.dataset.tab === "perfiles") cargarPerfiles();
   if (b.dataset.tab === "publicaciones") cargarPublicaciones();
   if (b.dataset.tab === "sala") cargarSala();
   if (b.dataset.tab === "perfil") mostrarPerfil();
@@ -184,6 +185,20 @@ window.enviarSala = async () => {
   $("salaTexto").value = ""; $("salaFoto").value = "";
 };
 
+// --- Perfiles visibles para usuarios aprobados ---
+async function cargarPerfiles() {
+  if (!perfil) return;
+  const snap = await getDocs(query(collection(db, "users"), where("status", "==", "approved"), limit(100)));
+  const perfiles = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+  $("listaPerfiles").innerHTML = perfiles.map(p => {
+    const edades = p.age2 ? `${p.age} y ${p.age2}` : `${p.age}`;
+    const fotos = [p.foto1, p.foto2].filter(Boolean).map(f=>`<img src="${f}" style="width:110px;height:110px;object-fit:cover;border-radius:10px;margin:4px">`).join("");
+    return `<div class="tarjeta">${fotos}<br><strong>${p.username || "Usuario"}</strong> · ${p.identity || ""}<br>
+      Edad: ${edades} años · Colonia: ${p.colonia || ""}<br>
+      Busco: ${(p.seeking || []).join(", ")}<br>Gustos: ${p.gustos || ""}</div>`;
+  }).join("") || "<p class='muted'>Todavía no hay perfiles aprobados.</p>";
+}
+
 // --- Publicaciones (solo texto) ---
 function cargarPublicaciones() {
   if (!perfil) return;
@@ -317,7 +332,8 @@ async function cargarAdmin() {
       <br><button class="secundario" onclick="aprobar('${p.uid}')">Dar visto bueno (aprobar)</button>
       <button class="secundario" onclick="rechazar('${p.uid}')">Rechazar / eliminar</button></div>`).join("") || "<p>No hay pendientes.</p>"}
     <h3>Perfiles (${perfiles.length})</h3>
-    ${perfiles.map(p => `<div class="tarjeta"><strong>${p.username}</strong> · ${p.status} · Sala: ${p.roomPaid ? "pagada" : "sin acceso"}
+    ${perfiles.map(p => `<div class="tarjeta">${[p.foto1,p.foto2].filter(Boolean).map(f=>`<img src="${f}" style="width:80px;height:80px;object-fit:cover;border-radius:10px;margin:2px">`).join("")}<br><strong>${p.username}</strong> · ${p.status} · Sala: ${p.roomPaid ? "pagada" : "sin acceso"}
+      <br>${p.identity || ""} · ${p.age || ""} años · ${p.colonia || ""}<br>Busco: ${(p.seeking || []).join(", ")} · Gustos: ${p.gustos || ""}
       <br><label>Acceso a la Sala hasta (fecha):</label>
       <input type="date" id="hasta-${p.uid}">
       <button class="secundario" onclick="activarSala('${p.uid}')">Activar Sala hasta esa fecha</button>
