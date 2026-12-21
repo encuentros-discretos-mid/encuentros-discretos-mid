@@ -47,6 +47,7 @@ document.querySelectorAll("#menu button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(t => t.classList.add("oculto"));
   $("tab-" + b.dataset.tab).classList.remove("oculto");
   if (b.dataset.tab === "perfiles") cargarPerfiles();
+  if (b.dataset.tab === "mensajes") cargarMensajes();
   if (b.dataset.tab === "publicaciones") cargarPublicaciones();
   if (b.dataset.tab === "sala") cargarSala();
   if (b.dataset.tab === "perfil") mostrarPerfil();
@@ -188,8 +189,12 @@ window.enviarSala = async () => {
 // --- Perfiles visibles para usuarios aprobados ---
 async function cargarPerfiles() {
   if (!perfil) return;
+  if (!perfil.roomPaid) {
+    $("listaPerfiles").innerHTML = `<div class="tarjeta"><strong>Perfiles con fotos: solo con pago.</strong><br>La Sala, los perfiles con fotos y los mensajes privados se abren con tu pago de $${window.SALA_PRECIO_MENSUAL} al mes. Ve a la pestaña Sala para ver cómo pagar.</div>`;
+    return;
+  }
   const snap = await getDocs(query(collection(db, "users"), where("status", "==", "approved"), limit(100)));
-  const perfiles = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+  const perfiles = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(p => p.roomPaid);
   $("listaPerfiles").innerHTML = perfiles.map(p => {
     const edades = p.age2 ? `${p.age} y ${p.age2}` : `${p.age}`;
     const fotos = [p.foto1, p.foto2].filter(Boolean).map(f=>`<img src="${f}" style="width:110px;height:110px;object-fit:cover;border-radius:10px;margin:4px">`).join("");
@@ -198,6 +203,36 @@ async function cargarPerfiles() {
       Busco: ${(p.seeking || []).join(", ")}<br>Gustos: ${p.gustos || ""}</div>`;
   }).join("") || "<p class='muted'>Todavía no hay perfiles aprobados.</p>";
 }
+
+// --- Mensajes privados (solo aprobados con pago) ---
+async function cargarMensajes() {
+  if (!perfil) return;
+  if (!perfil.roomPaid) {
+    $("mensajesBloqueado").innerHTML = `<div class="tarjeta"><strong>Mensajes privados: solo con pago.</strong><br>Se abren con tu pago de $${window.SALA_PRECIO_MENSUAL} al mes, igual que la Sala. Ve a la pestaña Sala para ver cómo pagar.</div>`;
+    $("mensajesContenido").classList.add("oculto");
+    return;
+  }
+  $("mensajesBloqueado").innerHTML = "";
+  $("mensajesContenido").classList.remove("oculto");
+  const snap = await getDocs(query(collection(db, "users"), where("status", "==", "approved"), limit(100)));
+  const otros = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(p => p.roomPaid && p.uid !== usuario.uid);
+  $("msgPara").innerHTML = otros.map(p => `<option value="${p.uid}">${p.username}</option>`).join("");
+  const msnap = await getDocs(query(collection(db, "privateMessages"), where("participantes", "array-contains", usuario.uid), limit(100)));
+  const msgs = msnap.docs.map(d => d.data()).sort((a,b)=>(a.creado?.seconds||0)-(b.creado?.seconds||0));
+  $("listaPrivados").innerHTML = msgs.map(m => `<div class="tarjeta"><strong>${m.deNombre} → ${m.paraNombre}</strong><br>${m.texto}</div>`).join("") || "<p class='muted'>Todavía no tienes mensajes.</p>";
+}
+window.enviarPrivado = async () => {
+  const paraUid = $("msgPara").value;
+  const paraNombre = $("msgPara").selectedOptions[0]?.textContent || "";
+  const texto = $("msgTexto").value.trim();
+  if (!paraUid || !texto) { alert("Elige a quién y escribe el mensaje."); return; }
+  await addDoc(collection(db, "privateMessages"), {
+    participantes: [usuario.uid, paraUid], deUid: usuario.uid, paraUid,
+    deNombre: perfil.username, paraNombre, texto, creado: serverTimestamp()
+  });
+  $("msgTexto").value = "";
+  cargarMensajes();
+};
 
 // --- Publicaciones (solo texto) ---
 function cargarPublicaciones() {

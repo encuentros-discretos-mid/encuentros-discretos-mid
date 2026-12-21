@@ -35,6 +35,7 @@
   <button data-tab="inicio" class="activo">Inicio</button>
   <button data-tab="perfiles">Perfiles</button>
   <button data-tab="publicaciones">Publicaciones</button>
+  <button data-tab="mensajes">Mensajes</button>
   <button data-tab="sala">Sala</button>
   <button data-tab="perfil">Mi perfil</button>
   <button data-tab="admin" id="botonAdmin" class="oculto">Admin</button>
@@ -122,6 +123,18 @@
       <button class="accion" onclick="publicar()">Publicar</button>
     </div>
     <div id="listaPublicaciones"></div>
+  </section>
+
+  <section id="tab-mensajes" class="tab oculto">
+    <div class="caja"><h2>Mensajes privados</h2><p class="muted">Solo usuarios aprobados con pago vigente.</p>
+      <div id="mensajesBloqueado"></div>
+      <div id="mensajesContenido" class="oculto">
+        <label>Enviar a</label><select id="msgPara"></select>
+        <label>Mensaje</label><textarea id="msgTexto"></textarea>
+        <button class="principal" onclick="enviarPrivado()">Enviar mensaje privado</button>
+        <h3>Mis mensajes</h3><div id="listaPrivados"></div>
+      </div>
+    </div>
   </section>
 
   <section id="tab-sala" class="tab oculto">
