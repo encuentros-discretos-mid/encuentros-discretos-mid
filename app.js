@@ -189,12 +189,8 @@ window.enviarSala = async () => {
 // --- Perfiles visibles para usuarios aprobados ---
 async function cargarPerfiles() {
   if (!perfil) return;
-  if (!perfil.roomPaid) {
-    $("listaPerfiles").innerHTML = `<div class="tarjeta"><strong>Perfiles con fotos: solo con pago.</strong><br>La Sala, los perfiles con fotos y los mensajes privados se abren con tu pago de $${window.SALA_PRECIO_MENSUAL} al mes. Ve a la pestaña Sala para ver cómo pagar.</div>`;
-    return;
-  }
   const snap = await getDocs(query(collection(db, "users"), where("status", "==", "approved"), limit(100)));
-  const perfiles = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(p => p.roomPaid);
+  const perfiles = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
   $("listaPerfiles").innerHTML = perfiles.map(p => {
     const edades = p.age2 ? `${p.age} y ${p.age2}` : `${p.age}`;
     const fotos = [p.foto1, p.foto2].filter(Boolean).map(f=>`<img src="${f}" style="width:110px;height:110px;object-fit:cover;border-radius:10px;margin:4px">`).join("");
@@ -212,8 +208,8 @@ window.verPerfil = (uid) => {
   $("detallePerfil").innerHTML = `<div class="caja"><h3>${p.username}</h3>${fotos}
     <p>${p.identity || ""} · Edad: ${edades} años · Colonia: ${p.colonia || ""}<br>
     Busco: ${(p.seeking || []).join(", ")}<br>Gustos: ${p.gustos || ""}</p>
-    <label>Mensajes</label><textarea id="msgPerfilTexto" placeholder="Escribe tu mensaje privado"></textarea>
-    <button class="principal" onclick="enviarPrivadoAPerfil('${p.uid}','${p.username}')">Enviar mensaje</button></div>`;
+    ${perfil.roomPaid ? `<label>Mensajes</label><textarea id="msgPerfilTexto" placeholder="Escribe tu mensaje privado"></textarea>
+    <button class="principal" onclick="enviarPrivadoAPerfil('${p.uid}','${p.username}')">Enviar mensaje</button>` : `<p><strong>Mensajes privados: solo con pago.</strong> Ve a la pestaña Sala para ver cómo pagar $${window.SALA_PRECIO_MENSUAL} al mes.</p>`}</div>`;
   $("detallePerfil").scrollIntoView();
 };
 window.enviarPrivadoAPerfil = async (paraUid, paraNombre) => {
